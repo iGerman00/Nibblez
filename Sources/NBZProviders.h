@@ -18,6 +18,7 @@ extern NSString *const NBZKeyWebhookHeader;
 extern NSString *const NBZKeyBlockEnabled;
 extern NSString *const NBZKeyBlockCommunity;   // Soul Over AI list
 extern NSString *const NBZKeyBlockZoundhub;    // Zoundhub list
+extern NSString *const NBZKeyBlockSpotifyAIBlocker; // Spotify AI Blocker list
 extern NSString *const NBZKeyZoundhubMinRating; // "3" ... "5"
 extern NSString *const NBZKeyBlockDislike;
 // Lock screen / Control Center / CarPlay feedback commands, and how the star maps:

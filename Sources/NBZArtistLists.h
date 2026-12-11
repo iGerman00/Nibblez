@@ -4,6 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 extern NSString *const NBZListSoulOverAI;
 extern NSString *const NBZListZoundhub;
+extern NSString *const NBZListSpotifyAIBlocker;
 
 // Downloaded lists of artists flagged as AI. Nothing is bundled: lists are
 // fetched on launch (conditionally, with ETag) and kept in the app's own

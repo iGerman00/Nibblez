@@ -14,7 +14,7 @@ A tweak for the YouTube Music iOS app. It scrobbles, blocks artists, and adds li
 - Artist blocking
   - There is a Block button in the player's action row
   - Blocks match on YouTube channel ID (stable across renames) or on name
-  - There are built-in lists of AI artists from [Soul Over AI](https://github.com/xoundbyte/soul-over-ai) and [Zoundhub](https://zoundhub.com)
+  - There are built-in lists of AI artists from [Spotify AI Blocker](https://github.com/CennoxX/spotify-ai-blocker), [Soul Over AI](https://github.com/xoundbyte/soul-over-ai) and [Zoundhub](https://zoundhub.com)
   - A thumbs down can be configured to block the artist, either everywhere or only from the lock screen button
   - Import and export of your list
   - AI list blocks can be overridden from the toast notification and will be visible under Account > Nibblez > Blocked Artists
@@ -57,7 +57,7 @@ This project is mostly AI generated with human direction, testing and review. Ir
 
 ## Thanks
 
-- [Soul Over AI](https://github.com/xoundbyte/soul-over-ai) and [Zoundhub](https://zoundhub.com), for the AI artist lists
+- [Spotify AI Blocker](https://github.com/CennoxX/spotify-ai-blocker) by CennoxX (which includes [loved.music](https://loved.music), CC BY 4.0), [Soul Over AI](https://github.com/xoundbyte/soul-over-ai) and [Zoundhub](https://zoundhub.com), for the AI artist lists
 - [YTM-AI-Artist-Song-Blocker](https://github.com/firemountainpeak-lang/YTM-AI-Artist-Song-Blocker), which the blocking idea comes from
 - [YTMusicUltimate](https://github.com/dayanch96/YTMusicUltimate) and [YTMEnhanced](https://github.com/py233/YTMEnhanced), used as references for hooking the app
 - [Theos](https://theos.dev)

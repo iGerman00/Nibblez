@@ -17,6 +17,7 @@ NSString *const NBZKeyWebhookHeader = @"webhook.header";
 NSString *const NBZKeyBlockEnabled = @"block.enabled";
 NSString *const NBZKeyBlockCommunity = @"block.community.enabled";
 NSString *const NBZKeyBlockZoundhub = @"block.zoundhub.enabled";
+NSString *const NBZKeyBlockSpotifyAIBlocker = @"block.spotifyaiblocker.enabled";
 NSString *const NBZKeyZoundhubMinRating = @"block.zoundhub.minRating";
 NSString *const NBZKeyBlockDislike = @"block.dislike";
 NSString *const NBZKeyBlockDislikeRemoteOnly = @"block.dislike.remoteOnly";

@@ -4,9 +4,12 @@
 
 NSString *const NBZListSoulOverAI = @"Soul Over AI";
 NSString *const NBZListZoundhub = @"Zoundhub";
+NSString *const NBZListSpotifyAIBlocker = @"Spotify AI Blocker";
 
 static NSString *const kSoulURL = @"https://raw.githubusercontent.com/xoundbyte/soul-over-ai/main/dist/artists.json";
 static NSString *const kZoundhubURL = @"https://zoundhub.com/data/artists-all.json";
+// CSV, "artist,id" per line. Combines community submissions with Zoundhub / Soul Over AI and loved.music.
+static NSString *const kSpotifyBlockerURL = @"https://raw.githubusercontent.com/CennoxX/spotify-ai-blocker/main/SpotifyAiArtists.csv";
 // Zoundhub rates artists 1-5; anything below this is never stored.
 static const NSInteger kZoundhubFloor = 3;
 
@@ -34,13 +37,25 @@ static NSString *NBZListsDirectory(void) {
     return dir;
 }
 
+static NSArray<NSString *> *NBZAllLists(void) {
+    return @[NBZListSoulOverAI, NBZListZoundhub, NBZListSpotifyAIBlocker];
+}
+
+static NSString *NBZListSlug(NSString *list) {
+    if ([list isEqualToString:NBZListZoundhub]) return @"zoundhub";
+    if ([list isEqualToString:NBZListSpotifyAIBlocker]) return @"spotify-ai-blocker";
+    return @"soul";
+}
+
 static NSString *NBZListFile(NSString *list) {
-    NSString *name = [list isEqualToString:NBZListZoundhub] ? @"zoundhub.json" : @"soul-over-ai.json";
+    NSString *name = [list isEqualToString:NBZListZoundhub] ? @"zoundhub.json"
+                   : [list isEqualToString:NBZListSpotifyAIBlocker] ? @"spotify-ai-blocker.json"
+                   : @"soul-over-ai.json";
     return [NBZListsDirectory() stringByAppendingPathComponent:name];
 }
 
 static NSString *NBZListDefaultsKey(NSString *list, NSString *field) {
-    return [NSString stringWithFormat:@"nbz.list.%@.%@", [list isEqualToString:NBZListZoundhub] ? @"zoundhub" : @"soul", field];
+    return [NSString stringWithFormat:@"nbz.list.%@.%@", NBZListSlug(list), field];
 }
 
 static NSDictionary<NSString *, NSNumber *> *NBZReadList(NSString *list) {
@@ -73,7 +88,9 @@ static NSDictionary<NSString *, NSNumber *> *NBZReadList(NSString *list) {
 #pragma mark - Settings
 
 static BOOL NBZListEnabled(NSString *list) {
-    return [list isEqualToString:NBZListZoundhub] ? NBZBool(NBZKeyBlockZoundhub, NO) : NBZBool(NBZKeyBlockCommunity, YES);
+    if ([list isEqualToString:NBZListZoundhub]) return NBZBool(NBZKeyBlockZoundhub, NO);
+    if ([list isEqualToString:NBZListSpotifyAIBlocker]) return NBZBool(NBZKeyBlockSpotifyAIBlocker, YES);
+    return NBZBool(NBZKeyBlockCommunity, YES);
 }
 
 static NSInteger NBZZoundhubMinRating(void) {
@@ -84,17 +101,18 @@ static NSInteger NBZZoundhubMinRating(void) {
 #pragma mark - Fetching
 
 - (void)start {
-    for (NSString *list in @[NBZListSoulOverAI, NBZListZoundhub]) {
+    for (NSString *list in NBZAllLists()) {
         self.entries[list] = NBZReadList(list);
     }
-    NBZLog(@"artist lists loaded: %lu Soul Over AI, %lu Zoundhub",
-           (unsigned long)self.entries[NBZListSoulOverAI].count, (unsigned long)self.entries[NBZListZoundhub].count);
+    NBZLog(@"artist lists loaded: %lu Soul Over AI, %lu Zoundhub, %lu Spotify AI Blocker",
+           (unsigned long)self.entries[NBZListSoulOverAI].count, (unsigned long)self.entries[NBZListZoundhub].count,
+           (unsigned long)self.entries[NBZListSpotifyAIBlocker].count);
     [self updateEnabledLists:nil];
     [[NSNotificationCenter defaultCenter] addObserverForName:NBZDefaultsDidChangeNotification object:nil
                                                        queue:NSOperationQueue.mainQueue
                                                   usingBlock:^(__unused NSNotification *note) {
         // A list that was just switched on and has nothing yet.
-        for (NSString *list in @[NBZListSoulOverAI, NBZListZoundhub]) {
+        for (NSString *list in NBZAllLists()) {
             if (NBZListEnabled(list) && !self.entries[list].count) [self fetchList:list force:NO completion:nil];
         }
     }];
@@ -106,7 +124,7 @@ static NSInteger NBZZoundhubMinRating(void) {
 
 - (void)updateEnabledLists:(void (^)(BOOL, NSString *))completion {
     NSMutableArray *lists = [NSMutableArray array];
-    for (NSString *list in @[NBZListSoulOverAI, NBZListZoundhub]) {
+    for (NSString *list in NBZAllLists()) {
         if (NBZListEnabled(list)) [lists addObject:list];
     }
     if (!lists.count) {
@@ -133,8 +151,9 @@ static NSInteger NBZZoundhubMinRating(void) {
         return;
     }
     [self.inFlight addObject:list];
-    BOOL zoundhub = [list isEqualToString:NBZListZoundhub];
-    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:zoundhub ? kZoundhubURL : kSoulURL]
+    NSString *url = [list isEqualToString:NBZListZoundhub] ? kZoundhubURL
+                  : [list isEqualToString:NBZListSpotifyAIBlocker] ? kSpotifyBlockerURL : kSoulURL;
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:[NSURL URLWithString:url]
                                                            cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                        timeoutInterval:40];
     NSString *etag = [[NSUserDefaults standardUserDefaults] stringForKey:NBZListDefaultsKey(list, @"etag")];
@@ -149,7 +168,7 @@ static NSInteger NBZZoundhubMinRating(void) {
             else if (code == 304) { /* unchanged */ }
             else if (code < 200 || code >= 300) failure = [NSString stringWithFormat:@"HTTP %ld", (long)code];
             else {
-                parsed = [self parse:data zoundhub:zoundhub];
+                parsed = [self parse:data list:list];
                 if (!parsed.count) failure = @"No artists in the downloaded file";
             }
             if (parsed.count) {
@@ -178,7 +197,9 @@ static NSInteger NBZZoundhubMinRating(void) {
 }
 
 // Normalised name -> rating. Runs off the main thread.
-- (NSDictionary<NSString *, NSNumber *> *)parse:(NSData *)data zoundhub:(BOOL)zoundhub {
+- (NSDictionary<NSString *, NSNumber *> *)parse:(NSData *)data list:(NSString *)list {
+    if ([list isEqualToString:NBZListSpotifyAIBlocker]) return [self parseCSV:data];
+    BOOL zoundhub = [list isEqualToString:NBZListZoundhub];
     id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
     NSArray *items = zoundhub ? ([json isKindOfClass:[NSDictionary class]] ? json[@"artists"] : nil)
                               : ([json isKindOfClass:[NSArray class]] ? json : nil);
@@ -203,10 +224,40 @@ static NSInteger NBZZoundhubMinRating(void) {
     return out;
 }
 
+// "artist,id" per line; a name holding a comma or quote is wrapped in quotes.
+- (NSDictionary<NSString *, NSNumber *> *)parseCSV:(NSData *)data {
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+    if (!text) return nil;
+    NSMutableDictionary *out = [NSMutableDictionary dictionary];
+    BOOL header = YES;
+    for (NSString *rawLine in [text componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+        if (header) { header = NO; continue; }
+        NSString *line = [rawLine stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+        if (!line.length) continue;
+        NSMutableString *name = [NSMutableString string];
+        BOOL quoted = NO;
+        for (NSUInteger i = 0; i < line.length; i++) {
+            unichar c = [line characterAtIndex:i];
+            if (c == '"') {
+                if (quoted && i + 1 < line.length && [line characterAtIndex:i + 1] == '"') { [name appendString:@"\""]; i++; }
+                else quoted = !quoted;
+            } else if (c == ',' && !quoted) {
+                break;
+            } else {
+                [name appendFormat:@"%C", c];
+            }
+        }
+        NSString *normalized = NBZNormalizeName(name);
+        if (normalized.length) out[normalized] = @5;
+    }
+    return out;
+}
+
 #pragma mark - Queries
 
 - (NSString *)listFlaggingName:(NSString *)normalizedName {
     if (NBZListEnabled(NBZListSoulOverAI) && self.entries[NBZListSoulOverAI][normalizedName]) return NBZListSoulOverAI;
+    if (NBZListEnabled(NBZListSpotifyAIBlocker) && self.entries[NBZListSpotifyAIBlocker][normalizedName]) return NBZListSpotifyAIBlocker;
     if (NBZListEnabled(NBZListZoundhub)) {
         NSNumber *rating = self.entries[NBZListZoundhub][normalizedName];
         if (rating && rating.integerValue >= NBZZoundhubMinRating()) return NBZListZoundhub;
@@ -225,7 +276,7 @@ static NSInteger NBZZoundhubMinRating(void) {
 
 - (NSUInteger)totalActiveCount {
     NSUInteger total = 0;
-    for (NSString *list in @[NBZListSoulOverAI, NBZListZoundhub]) {
+    for (NSString *list in NBZAllLists()) {
         if (NBZListEnabled(list)) total += [self activeCountForList:list];
     }
     return total;

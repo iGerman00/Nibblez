@@ -294,7 +294,10 @@ static UIViewController *NBZAcknowledgementsViewController(void) {
     vc.headers = @[@"Artist lists", @"Scrobbling", @"Reference", @"Built with", @"Author"];
     vc.footers = @[@"", @"", @"Thanks for the inspiration and code references!", @"", @""];
     vc.sections = @[
-        @[[NBZLinkRow title:@"Zoundhub" subtitle:@"Directory of AI signals for music artists" url:@"https://zoundhub.com"],
+        @[[NBZLinkRow title:@"Spotify AI Blocker" subtitle:@"Community list of AI artists, by CennoxX"
+                    url:@"https://github.com/CennoxX/spotify-ai-blocker"],
+          [NBZLinkRow title:@"loved.music" subtitle:@"AI artist list, included in the above (CC BY 4.0)" url:@"https://loved.music"],
+          [NBZLinkRow title:@"Zoundhub" subtitle:@"Directory of AI signals for music artists" url:@"https://zoundhub.com"],
           [NBZLinkRow title:@"Soul Over AI" subtitle:@"Community list of AI artists" url:@"https://github.com/xoundbyte/soul-over-ai"]],
         @[[NBZLinkRow title:@"Web Scrobbler" subtitle:@"Scrobble timing and metadata cleanup rules"
                     url:@"https://github.com/web-scrobbler/web-scrobbler"]],
@@ -482,6 +485,13 @@ static UIViewController *NBZAcknowledgementsViewController(void) {
     community.key = NBZKeyBlockCommunity;
     community.switchDefault = YES;
     [blocking addObject:community];
+
+    NBZRow *spotifyBlocker = [NBZRow row:@"Spotify AI Blocker list"
+                                subtitle:[lists statusForList:NBZListSpotifyAIBlocker]
+                                    kind:NBZRowKindSwitch];
+    spotifyBlocker.key = NBZKeyBlockSpotifyAIBlocker;
+    spotifyBlocker.switchDefault = YES;
+    [blocking addObject:spotifyBlocker];
 
     NBZRow *zoundhub = [NBZRow row:@"Zoundhub list"
                           subtitle:[lists statusForList:NBZListZoundhub]
